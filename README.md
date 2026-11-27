@@ -1,6 +1,6 @@
 # WCHBLE2ETH Proxy — Home Assistant Integration
 
-Кастомная интеграция для [ADV2ETH](https://github.com/pvvx/adv2eth/) (CH32V208W), позволяющая принимать поток BLE-реклам по Ethernet TCP/IP напрямую в стек Bluetooth (`habluetooth`) Home Assistant.
+Кастомная интеграция для [ADV2ETH](https://github.com/pvvx/WCHBLE2ETH/tree/master/adv2eth) (CH32V208W), позволяющая принимать поток BLE-реклам по Ethernet TCP/IP напрямую в стек Bluetooth (`habluetooth`) Home Assistant.
 
 Поддерживает автоматическое обнаружение BLE устройств, включая **LE Long Range (Coded PHY)**.
 

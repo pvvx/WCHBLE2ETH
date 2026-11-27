@@ -1,8 +1,6 @@
 # WCHBLE2ETH (CH32V208W)
 BLE Advertisements Repeater into Ethernet TCP/IP
 
-Проект в начальной разработке...
-
 Чип CH32V208W.
 
 Demo-board от WCH - CH32V208WBU6-EVT-R0:

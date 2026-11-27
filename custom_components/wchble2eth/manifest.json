@@ -1,7 +1,7 @@
 {
   "domain": "wchble2eth",
   "name": "WCHBLE2ETH Proxy",
-  "codeowners": ["@Qwen"],
+  "codeowners": ["@pvvx"],
   "config_flow": true,
   "dependencies": ["bluetooth"],
   "documentation": "https://github.com/pvvx/WCHBLE2ETH",

@@ -379,7 +379,7 @@ void eth_init(void)
     }
     PRINT("\r\n");
     TIM2_Init();
-    WCHNET_DHCPSetHostname("WCHNET");                            //Configure DHCP host name
+    WCHNET_DHCPSetHostname("ADV2ETH");                           //Configure DHCP host name
     i = ETH_LibInit(IPAddr, GWIPAddr, IPMask, MACAddr);          //Ethernet library initialize
     mStopIfError(i);
     if (i == WCHNET_ERR_SUCCESS)

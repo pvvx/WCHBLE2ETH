@@ -1,11 +1,13 @@
 {
   "domain": "wchble2eth",
   "name": "WCHBLE2ETH Proxy",
-  "codeowners": ["@pvvx"],
+  "codeowners": ["@pvvx", "@qwen"],
   "config_flow": true,
   "dependencies": ["bluetooth"],
   "documentation": "https://github.com/pvvx/WCHBLE2ETH",
+  "issue_tracker": "https://github.com/pvvx/WCHBLE2ETH/issues",
   "iot_class": "local_push",
   "version": "1.0.1",
+  "icon": "mdi:bluetooth-transfer",
   "requirements": []
 }

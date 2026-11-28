@@ -6,6 +6,6 @@
   "dependencies": ["bluetooth"],
   "documentation": "https://github.com/pvvx/WCHBLE2ETH",
   "iot_class": "local_push",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "requirements": []
 }

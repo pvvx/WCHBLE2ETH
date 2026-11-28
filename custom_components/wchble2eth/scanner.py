@@ -135,15 +135,18 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
         mac_bytes = frame[4:10]
         address = ":".join(f"{b:02X}" for b in reversed(mac_bytes))
         
-        # Bytes 10..: BLE advertisement data structure (это и есть raw данные)
+        # Bytes 10..: BLE advertisement data structure (raw payload)
         raw_adv_data = frame[10:]
         
+        # ИСПОЛЬЗУЕМ _async_on_raw_advertisement!
+        # Этот метод сам распарсит raw_adv_data в service_uuids, service_data и manufacturer_data,
+        # но при этом сохранит оригинальные байты в поле 'raw' монитора HA.
         self._async_on_raw_advertisement(
             address,
             rssi,
             raw_adv_data,
             {"source": "wchble2eth"},  # details
-            time.monotonic(),          # advertisement_monotonic_time
+            time.monotonic(),          # timestamp
         )
 
     async def async_diagnostics(self) -> dict[str, Any]:

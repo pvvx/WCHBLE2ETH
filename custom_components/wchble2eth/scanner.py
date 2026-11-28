@@ -74,7 +74,7 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
                     asyncio.open_connection(self._ip_address, self._port),
                     timeout=10.0,
                 )
-                _LOGGER.info("Connected to ADV2ETH at %s:%s", self._ip_address, self._port)
+                _LOGGER.info("Connected to WCHBLE2ETH at %s:%s", self._ip_address, self._port)
                 await self._read_loop()
             except asyncio.CancelledError:
                 break
@@ -121,7 +121,7 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
             except asyncio.CancelledError:
                 break
             except Exception as err:
-                _LOGGER.warning("Error reading from ADV2ETH: %s", err)
+                _LOGGER.warning("Error reading from WCHBLE2ETH: %s", err)
                 break
 
     def _process_frame(self, frame: bytes) -> None:
@@ -178,27 +178,56 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
             elif ad_type in (0x02, 0x03):  # 16-bit Service UUIDs
                 for i in range(0, len(ad_data), 2):
                     if i + 1 < len(ad_data):
-                        uuid = f"{ad_data[i+1]:02x}{ad_data[i]:02x}"
+                        # Little-endian: младший байт первый
+                        uuid16 = (ad_data[i+1] << 8) | ad_data[i]
+                        # Преобразуем в 128-битный UUID по стандартному шаблону
+                        uuid = f"0000{uuid16:04x}-0000-1000-8000-00805f9b34fb"
+                        if uuid not in service_uuids:
+                            service_uuids.append(uuid)
+            elif ad_type in (0x04, 0x05):  # 32-bit Service UUIDs
+                for i in range(0, len(ad_data), 4):
+                    if i + 3 < len(ad_data):
+                        # Little-endian
+                        uuid32 = (ad_data[i+3] << 24) | (ad_data[i+2] << 16) | (ad_data[i+1] << 8) | ad_data[i]
+                        uuid = f"{uuid32:08x}-0000-1000-8000-00805f9b34fb"
                         if uuid not in service_uuids:
                             service_uuids.append(uuid)
             elif ad_type in (0x06, 0x07):  # 128-bit Service UUIDs
                 for i in range(0, len(ad_data), 16):
                     if i + 15 < len(ad_data):
                         chunk = ad_data[i:i+16]
-                        uuid = "".join(f"{b:02x}" for b in reversed(chunk))
+                        # 128-битные UUID в BLE передаются в little-endian формате
+                        uuid = (
+                            f"{chunk[3]:02x}{chunk[2]:02x}{chunk[1]:02x}{chunk[0]:02x}-"
+                            f"{chunk[5]:02x}{chunk[4]:02x}-"
+                            f"{chunk[7]:02x}{chunk[6]:02x}-"
+                            f"{chunk[8]:02x}{chunk[9]:02x}-"
+                            f"{chunk[10]:02x}{chunk[11]:02x}{chunk[12]:02x}{chunk[13]:02x}{chunk[14]:02x}{chunk[15]:02x}"
+                        )
                         if uuid not in service_uuids:
                             service_uuids.append(uuid)
             elif ad_type == 0x16:  # 16-bit Service Data
                 if len(ad_data) >= 2:
-                    uuid = f"{ad_data[1]:02x}{ad_data[0]:02x}"
+                    # Little-endian
+                    uuid16 = (ad_data[1] << 8) | ad_data[0]
+                    uuid = f"0000{uuid16:04x}-0000-1000-8000-00805f9b34fb"
                     service_data[uuid] = ad_data[2:]
             elif ad_type == 0x20:  # 32-bit Service Data
                 if len(ad_data) >= 4:
-                    uuid = "".join(f"{ad_data[i]:02x}" for i in reversed(range(4)))
+                    # Little-endian
+                    uuid32 = (ad_data[3] << 24) | (ad_data[2] << 16) | (ad_data[1] << 8) | ad_data[0]
+                    uuid = f"{uuid32:08x}-0000-1000-8000-00805f9b34fb"
                     service_data[uuid] = ad_data[4:]
             elif ad_type == 0x21:  # 128-bit Service Data
                 if len(ad_data) >= 16:
-                    uuid = "".join(f"{ad_data[i]:02x}" for i in reversed(range(16)))
+                    chunk = ad_data[:16]
+                    uuid = (
+                        f"{chunk[3]:02x}{chunk[2]:02x}{chunk[1]:02x}{chunk[0]:02x}-"
+                        f"{chunk[5]:02x}{chunk[4]:02x}-"
+                        f"{chunk[7]:02x}{chunk[6]:02x}-"
+                        f"{chunk[8]:02x}{chunk[9]:02x}-"
+                        f"{chunk[10]:02x}{chunk[11]:02x}{chunk[12]:02x}{chunk[13]:02x}{chunk[14]:02x}{chunk[15]:02x}"
+                    )
                     service_data[uuid] = ad_data[16:]
             elif ad_type == 0xFF:  # Manufacturer Specific Data
                 if len(ad_data) >= 2:

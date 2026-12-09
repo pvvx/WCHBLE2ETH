@@ -7,7 +7,7 @@
   "documentation": "https://github.com/pvvx/WCHBLE2ETH",
   "issue_tracker": "https://github.com/pvvx/WCHBLE2ETH/issues",
   "iot_class": "local_push",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "icon": "mdi:bluetooth-transfer",
   "requirements": []
 }

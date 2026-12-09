@@ -96,15 +96,25 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
         assert self._reader is not None
         buffer = bytearray()
         
+        # Таймер для отслеживания потери синхронизации (обработанных пакетов)
+        last_packet_time = time.monotonic()
+        
         while self._running:
             try:
-                data = await self._reader.read(2048)
+                # ИСПРАВЛЕНО: Таймаут чтения установлен на 3 минуты (180 сек).
+                # Если сокет молчит дольше этого времени, считаем соединение потерянным.
+                data = await asyncio.wait_for(
+                    self._reader.read(1460 * 2), # Буфер равен 2 * TCP MSS устройства
+                    timeout=180.0
+                )
+                
                 if not data:
                     _LOGGER.debug("Connection closed by device")
                     break
                 
                 buffer.extend(data)
                 
+                processed_any = False
                 # Process all complete frames in the buffer
                 while len(buffer) >= 10:
                     adv_data_size = buffer[0]
@@ -117,7 +127,23 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
                     buffer = buffer[frame_size:]
                     
                     self._process_frame(frame)
+                    processed_any = True
+
+                # Обновляем время последнего успешного пакета
+                if processed_any:
+                    last_packet_time = time.monotonic()
+
+                # ИСПРАВЛЕНО: Проверка на потерю блочной синхронизации.
+                # Если за 5 минут (300 сек) не было обработано ни одного корректного пакета,
+                # принудительно разрываем соединение для пересинхронизации.
+                elif time.monotonic() - last_packet_time > 300.0:
+                    _LOGGER.warning("Sync lost: No valid packets processed for 5 minutes. Reconnecting...")
+                    break
                     
+            except asyncio.TimeoutError:
+                # Сработал 3-минутный таймаут чтения из сокета
+                _LOGGER.warning("Socket read timeout (3 min). Reconnecting...")
+                break
             except asyncio.CancelledError:
                 break
             except Exception as err:
@@ -138,9 +164,7 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
         # Bytes 10..: BLE advertisement data structure (raw payload)
         raw_adv_data = frame[10:]
         
-        # ИСПОЛЬЗУЕМ _async_on_raw_advertisement!
-        # Этот метод сам распарсит raw_adv_data в service_uuids, service_data и manufacturer_data,
-        # но при этом сохранит оригинальные байты в поле 'raw' монитора HA.
+        # Используем _async_on_raw_advertisement для корректной передачи raw-данных
         self._async_on_raw_advertisement(
             address,
             rssi,

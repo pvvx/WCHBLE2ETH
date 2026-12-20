@@ -79,8 +79,8 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
             except asyncio.CancelledError:
                 break
             except Exception as err:
-                _LOGGER.warning("Connection failed to %s:%s: %s. Retrying in 5s...", self._ip_address, self._port, err)
-                await asyncio.sleep(5.0)
+                _LOGGER.warning("Connection failed to %s:%s: %s. Retrying in 25s...", self._ip_address, self._port, err)
+                await asyncio.sleep(25.0)
             finally:
                 if self._writer:
                     self._writer.close()
@@ -101,11 +101,11 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
         
         while self._running:
             try:
-                # ИСПРАВЛЕНО: Таймаут чтения установлен на 3 минуты (180 сек).
+                # ИСПРАВЛЕНО: Таймаут чтения установлен на 5 минуты (300 сек).
                 # Если сокет молчит дольше этого времени, считаем соединение потерянным.
                 data = await asyncio.wait_for(
-                    self._reader.read(1460 * 2), # Буфер равен 2 * TCP MSS устройства
-                    timeout=180.0
+                    self._reader.read(1460), # Буфер равен TCP MSS устройства
+                    timeout=300.0
                 )
                 
                 if not data:
@@ -134,15 +134,15 @@ class WCHBLE2ETHScanner(BaseHaRemoteScanner):
                     last_packet_time = time.monotonic()
 
                 # ИСПРАВЛЕНО: Проверка на потерю блочной синхронизации.
-                # Если за 5 минут (300 сек) не было обработано ни одного корректного пакета,
+                # Если за 10 минут (600 сек) не было обработано ни одного корректного пакета,
                 # принудительно разрываем соединение для пересинхронизации.
-                elif time.monotonic() - last_packet_time > 300.0:
-                    _LOGGER.warning("Sync lost: No valid packets processed for 5 minutes. Reconnecting...")
+                elif time.monotonic() - last_packet_time > 600.0:
+                    _LOGGER.warning("Sync lost: No valid packets processed for 10 minutes. Reconnecting...")
                     break
                     
             except asyncio.TimeoutError:
-                # Сработал 3-минутный таймаут чтения из сокета
-                _LOGGER.warning("Socket read timeout (3 min). Reconnecting...")
+                # Сработал таймаут чтения из сокета
+                _LOGGER.warning("Socket read timeout. Reconnecting...")
                 break
             except asyncio.CancelledError:
                 break
